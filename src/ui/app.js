@@ -185,8 +185,11 @@ function renderSidebarAndHeader() {
     demoBanner.classList.remove("hidden");
     document.getElementById("demoLimitNum").textContent = st.demo_limit;
     const hiddenCnt = st.summary.hidden_demo_count || 0;
-    document.getElementById("hiddenCountInfo").textContent =
-      hiddenCnt > 0 ? `(yüklenen ${hiddenCnt} ek ürün kilitli)` : "";
+    const remUp = lic.trial_quota ? lic.trial_quota.uploads_remaining : 3;
+    const extraNotes = [];
+    if (hiddenCnt > 0) extraNotes.push(`yüklenen ${hiddenCnt} ek ürün kilitli`);
+    extraNotes.push(`kalan deneme tablo yükleme hakkı: ${remUp}`);
+    document.getElementById("hiddenCountInfo").textContent = `(${extraNotes.join(" · ")})`;
   } else {
     demoBanner.classList.add("hidden");
   }

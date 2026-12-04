@@ -326,7 +326,7 @@ class BaremEngineBridge:
         analyzed["curve"] = curve
         return analyzed
 
-    def verify_license(self, hwid: str, license_key: str) -> Dict[str, Any]:
+    def verify_license(self, hwid: str, license_key: str, override_today_int: int = 0) -> Dict[str, Any]:
         invalid = {
             "hwid": hwid,
             "is_valid": False,
@@ -366,8 +366,11 @@ class BaremEngineBridge:
         except InvalidSignature:
             return invalid
 
-        today = datetime.date.today()
-        today_int = today.year * 10000 + today.month * 100 + today.day
+        if override_today_int > 0:
+            today_int = int(override_today_int)
+        else:
+            today = datetime.date.today()
+            today_int = today.year * 10000 + today.month * 100 + today.day
         c_status = CLicenseStatus()
         self._lib.barem_evaluate_service_window(
             ctypes.c_int32(expiry_int),

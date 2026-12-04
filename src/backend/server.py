@@ -24,6 +24,7 @@ from src.backend.excel_service import (
 )
 from src.backend.storage import TARIFF_PRESETS, AppStorage, get_app_data_dir, mask_secret_token
 from src.backend.telegram_service import send_portfolio_report, send_test_ping
+from src.backend.usage_guard import AntiAbuseGuard
 
 DEMO_MAX_PRODUCTS = 5
 MAX_JSON_BODY_BYTES = 14 * 1024 * 1024  # 14 MB ust sinir (Bellek DoS korumasi)
@@ -51,7 +52,7 @@ class PayloadTooLargeError(Exception):
 
 
 class ApplicationContext:
-    def __init__(self, port: int) -> None:
+    def __init__(self, port: int, storage_override: Optional[AppStorage] = None, persist_registry: bool = True) -> None:
         self.lock = threading.Lock()
         self.port = port
         self.allowed_hosts = {f"127.0.0.1:{port}"}
@@ -62,8 +63,9 @@ class ApplicationContext:
         self.csrf_token = secrets.token_urlsafe(32)
 
         self.engine = BaremEngineBridge()
-        self.storage = AppStorage()
+        self.storage = storage_override or AppStorage()
         self.hwid = get_machine_hwid()
+        self.guard = AntiAbuseGuard(self.hwid, self.storage.base_dir, persist_registry=persist_registry)
         self.config = self.storage.load_config()
         self.items = self.storage.load_portfolio()
         if not self.items:
@@ -74,14 +76,18 @@ class ApplicationContext:
         self.close_requested_at: Optional[float] = None
         self.should_exit = False
 
-        # Lisans denemelerine karsi hiz siniri (Brute-force korumasi)
+        # Lisans denemelerine ve Telegram flood saldirilarina karsi hiz siniri
         self.failed_license_attempts = 0
         self.license_lockout_until = 0.0
+        self.last_telegram_at = 0.0
 
     def get_license_info(self) -> Dict[str, Any]:
         key = (self.config.get("license_key") or "").strip()
-        info = self.engine.verify_license(self.hwid, key)
+        effective_today = self.guard.get_effective_today()
+        info = self.engine.verify_license(self.hwid, key, override_today_int=effective_today)
         info["masked_key"] = key if key else ""
+        info["clock_tampered"] = self.guard.clock_tampered
+        info["trial_quota"] = self.guard.get_trial_quota_info()
         return info
 
     def build_full_state(self) -> Dict[str, Any]:
@@ -384,6 +390,11 @@ def make_handler(ctx: ApplicationContext):
 
             if path == "/api/simulate":
                 with ctx.lock:
+                    lic = ctx.get_license_info()
+                    quota_err = ctx.guard.consume_trial_simulation(lic["is_valid"])
+                    if quota_err:
+                        self._send_json({"ok": False, "error": quota_err}, status=403)
+                        return
                     tariff = body.get("tariff") if isinstance(body.get("tariff"), dict) else ctx.config.get("tariff", TARIFF_PRESETS["trendyol_2026"])
                     product = body.get("product") if isinstance(body.get("product"), dict) else {}
                     result = ctx.engine.analyze_single_with_curve(product, tariff)
@@ -404,6 +415,11 @@ def make_handler(ctx: ApplicationContext):
                 try:
                     raw_bytes = base64.b64decode(b64, validate=True)
                     with ctx.lock:
+                        lic = ctx.get_license_info()
+                        quota_err = ctx.guard.consume_trial_upload(lic["is_valid"])
+                        if quota_err:
+                            self._send_json({"ok": False, "error": quota_err}, status=403)
+                            return
                         default_margin = safe_float(ctx.config.get("default_target_margin"), 20.0, 1.0, 70.0)
                         parsed_items = parse_uploaded_file(filename, raw_bytes, default_target_margin=default_margin)
                         if not parsed_items:
@@ -417,7 +433,6 @@ def make_handler(ctx: ApplicationContext):
                             return
                         ctx.items = parsed_items
                         ctx.storage.save_portfolio(ctx.items)
-                        lic = ctx.get_license_info()
                         state = ctx.build_full_state()
                         msg = f"{len(parsed_items)} ürün başarıyla içe aktarıldı."
                         if not lic["is_valid"] and len(parsed_items) > DEMO_MAX_PRODUCTS:
@@ -436,6 +451,10 @@ def make_handler(ctx: ApplicationContext):
                 prod = body.get("product") if isinstance(body.get("product"), dict) else {}
                 with ctx.lock:
                     lic = ctx.get_license_info()
+                    quota_err = ctx.guard.consume_trial_save(lic["is_valid"])
+                    if quota_err:
+                        self._send_json({"ok": False, "error": quota_err}, status=403)
+                        return
                     pid = str(prod.get("id") or "").strip()[:32]
                     clean_item = {
                         "id": pid or uuid.uuid4().hex[:10],
@@ -480,6 +499,11 @@ def make_handler(ctx: ApplicationContext):
                 pid = str(body.get("id", ""))[:32]
                 new_price = safe_float(body.get("new_price"), 0.0, 0.0, 10_000_000.0)
                 with ctx.lock:
+                    lic = ctx.get_license_info()
+                    quota_err = ctx.guard.consume_trial_save(lic["is_valid"])
+                    if quota_err:
+                        self._send_json({"ok": False, "error": quota_err}, status=403)
+                        return
                     if new_price > 0:
                         for it in ctx.items:
                             if it.get("id") == pid:
@@ -605,6 +629,11 @@ def make_handler(ctx: ApplicationContext):
                 incoming_tok = str(body.get("bot_token", "")).strip()[:120]
                 chat_id = str(body.get("chat_id", "")).strip()[:40]
                 with ctx.lock:
+                    now_tg = time.time()
+                    if now_tg - ctx.last_telegram_at < 5.0:
+                        self._send_json({"ok": False, "error": "Çok sık Telegram isteği gönderildi. Lütfen 5 saniye bekleyin."}, status=429)
+                        return
+                    ctx.last_telegram_at = now_tg
                     existing_tok = ctx.config.get("telegram", {}).get("bot_token", "")
                     use_tok = incoming_tok if incoming_tok else existing_tok
                     ctx.config["telegram"] = {"bot_token": use_tok, "chat_id": chat_id}
@@ -627,6 +656,11 @@ def make_handler(ctx: ApplicationContext):
                             status=403,
                         )
                         return
+                    now_tg = time.time()
+                    if now_tg - ctx.last_telegram_at < 5.0:
+                        self._send_json({"ok": False, "error": "Çok sık Telegram raporu gönderildi. Lütfen 5 saniye bekleyin."}, status=429)
+                        return
+                    ctx.last_telegram_at = now_tg
                     full = ctx.build_full_state()
                     tg = ctx.config.get("telegram", {})
                     raw_tok = tg.get("bot_token", "")
@@ -665,7 +699,26 @@ def _find_app_browser() -> Optional[str]:
     return None
 
 
+def _acquire_single_instance_mutex():
+    """Ayni bilgisayarda ayni anda 10 tane Barem.exe acilip kaynak tuketilmesini onler."""
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    kernel32 = ctypes.windll.kernel32
+    mutex = kernel32.CreateMutexW(None, False, "Local\\BaremMasaustuSingleInstance_v1")
+    last_err = kernel32.GetLastError()
+    if last_err == 183:  # ERROR_ALREADY_EXISTS
+        return None
+    return mutex
+
+
 def launch_desktop_app(headless_test_port: Optional[int] = None, boot_token_override: Optional[str] = None) -> None:
+    instance_mutex = None
+    if headless_test_port is None:
+        instance_mutex = _acquire_single_instance_mutex()
+        if instance_mutex is None:
+            return
+
     port = headless_test_port or _find_free_port()
     ctx = ApplicationContext(port=port)
     if boot_token_override:

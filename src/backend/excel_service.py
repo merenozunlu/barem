@@ -229,7 +229,8 @@ def parse_uploaded_file(filename: str, raw_bytes: bytes, default_target_margin: 
             wb.close()
     else:
         text = ""
-        for enc in ("utf-8-sig", "cp1254", "latin-1"):
+        encodings = ("utf-16", "utf-8-sig", "cp1254", "latin-1") if raw_bytes.startswith((b"\xff\xfe", b"\xfe\xff")) else ("utf-8-sig", "cp1254", "latin-1")
+        for enc in encodings:
             try:
                 text = raw_bytes.decode(enc)
                 break

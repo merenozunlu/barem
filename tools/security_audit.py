@@ -119,8 +119,16 @@ def test_3_c_engine_nan_inf_overflow_fuzzing() -> None:
 
 def test_4_to_9_http_security_controls() -> None:
     print("[TEST 4-9] HTTP Oturum, CSRF, DNS Rebinding, Path Traversal, CSP ve Rate-Limit Testleri...")
+    import tempfile
+    from src.backend.storage import AppStorage
+    tmp_dir = tempfile.TemporaryDirectory()
+    test_storage = AppStorage()
+    test_storage.base_dir = tmp_dir.name
+    test_storage.config_path = os.path.join(tmp_dir.name, "config.json")
+    test_storage.portfolio_path = os.path.join(tmp_dir.name, "portfolio.json")
+
     port = _free_port()
-    ctx = ApplicationContext(port=port)
+    ctx = ApplicationContext(port=port, storage_override=test_storage, persist_registry=False)
     # Test sirasinda gizli token maskelemesini de dogrulamak icin sahte bir token koyalim
     ctx.config["telegram"] = {"bot_token": "123456789:AAH_SUPER_SECRET_TEST_TOKEN_99999", "chat_id": "987654321"}
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(ctx))
