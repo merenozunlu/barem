@@ -1,0 +1,15 @@
+# Derleme ve Dagitim Ciktilari
+build/
+dist/
+*.spec
+*.dll
+__pycache__/
+*.py[cod]
+
+# Satici Gizli Anahtar ve Kayit Dosyalari (Acik kaynak GitHub reposuna ASLA yuklenmemelidir!)
+.secrets/
+_SATICI_OZEL_KASASI/
+Musteri_Teslim_Paketi/
+*.zip
+keygen.py
+musteri_lisans_kayitlari.csv

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="barem-csrf" content="__BAREM_CSRF_TOKEN__" />
+  <title>Barem — Pazaryeri Kâr ve Kargo Baremi Denetçisi</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SOL DENETIM RAYI (SIDEBAR) -->
+    <aside class="sidebar">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <rect x="2" y="13" width="6" height="11" rx="1.2" fill="#D94E1F"/>
+            <rect x="10" y="8" width="6" height="16" rx="1.2" fill="#F4F3EE"/>
+            <rect x="18" y="3" width="6" height="21" rx="1.2" fill="#D94E1F" fill-opacity="0.55"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <span class="brand-title">BAREM</span>
+          <span class="brand-sub">Maliyet &amp; Hakediş Denetçisi</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Ana Menü">
+        <button class="nav-item active" data-view="portfolio">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>
+          </svg>
+          <span>Portföy &amp; Hakediş</span>
+        </button>
+
+        <button class="nav-item" data-view="simulator">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span>Barem Simülatörü</span>
+        </button>
+
+        <button class="nav-item" data-view="telegram">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+          <span>Telegram Uyarıları</span>
+        </button>
+
+        <button class="nav-item" data-view="settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Tarife &amp; Lisans</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="tariff-pill" id="sidebarTariffInfo">
+          <span class="tariff-dot"></span>
+          <span id="sidebarPresetName">Trendyol 2026</span>
+        </div>
+
+        <div class="license-card-mini" id="sidebarLicenseCard" title="Lisans detaylarını görüntülemek için tıklayın">
+          <div class="lic-mini-row">
+            <span class="lic-badge" id="sidebarLicBadge">DENEME KİPİ</span>
+            <span class="lic-hwid" id="sidebarHwid">----</span>
+          </div>
+          <div class="lic-mini-sub" id="sidebarLicSub">İlk 5 ürün analizi açık</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ANA CALISMA ALANI -->
+    <main class="workspace">
+      <!-- UST BASLIK CUBUGU -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="pageTitle">Portföy &amp; Hakediş Denetimi</h1>
+          <span class="store-tag" id="headerStoreName">Mağazam</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-subtle" id="btnDownloadTemplate" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/>
+            </svg>
+            <span>Örnek Excel Şablonu</span>
+          </button>
+
+          <label class="btn btn-secondary file-label" for="excelUploadInput">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>Excel / CSV Yükle</span>
+            <input id="excelUploadInput" type="file" accept=".xlsx,.xlsm,.csv" hidden />
+          </label>
+
+          <button class="btn btn-primary" id="btnExportReport" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Kurtarma Raporu (.xlsx)</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===============================================================
+           GORUNUM 1: PORTFOY & HAKEDIS DENETIMI
+           =============================================================== -->
+      <section class="view-panel active" id="view-portfolio">
+        <!-- DENEME KIPI UYARI SERIDI (Lisanssizsa gorunur) -->
+        <div class="demo-banner hidden" id="demoBanner">
+          <div class="demo-banner-text">
+            <strong>Deneme Kipi Aktif:</strong> Tabloda ilk <span id="demoLimitNum">5</span> ürün gösteriliyor
+            <span id="hiddenCountInfo"></span>. Sınırsız Excel satırı, toplu kurtarma çıktısı ve Telegram raporları için Ömür Boyu Lisans anahtarınızı tanımlayın.
+          </div>
+          <button class="btn btn-compact" id="btnGoActivate" type="button">Lisans Anahtarı Gir</button>
+        </div>
+
+        <!-- 4 FINANSAL GOSTERGE KUTUSU -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Dönemlik Gerçek Net Sonuç</div>
+            <div class="kpi-value mono" id="kpiPeriodNet">0,00 ₺</div>
+            <div class="kpi-foot">
+              <span>Ciro: <strong class="mono" id="kpiPeriodRev">0,00 ₺</strong></span>
+              <span class="sep">·</span>
+              <span>Ort. Marj: <strong class="mono" id="kpiAvgMargin">%0,0</strong></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Kargo, Komisyon &amp; İade Kesintisi</div>
+            <div class="kpi-value mono text-muted-dark" id="kpiDeductions">0,00 ₺</div>
+            <div class="kpi-foot">
+              <span>Toplam <strong class="mono" id="kpiOrderCount">0</strong> sipariş üzerinden kesilen</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Riskli &amp; Zarardaki Ürünler</div>
+            <div class="kpi-value mono" id="kpiRiskSummary">0 SKU</div>
+            <div class="kpi-foot" id="kpiRiskDetail">
+              Zarar ve barem tuzağı kontrol ediliyor
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-highlight">
+            <div class="kpi-label">Kurtarılabilir Ek Kâr Potansiyeli</div>
+            <div class="kpi-value mono text-emerald" id="kpiRecoverable">+0,00 ₺</div>
+            <div class="kpi-foot">
+              <span>Önerilen fiyat reçetesi uygulandığında aylık fark</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FILTRE VE ARAMA CUBUGU -->
+        <div class="ledger-toolbar">
+          <div class="filter-tabs" id="filterTabs">
+            <button class="filter-tab active" data-filter="ALL">Tümü <span class="count" id="cntAll">0</span></button>
+            <button class="filter-tab" data-filter="ZARARDA">Zararda <span class="count count-danger" id="cntLoss">0</span></button>
+            <button class="filter-tab" data-filter="BAREM_TUZAGI">Barem Tuzağı <span class="count count-warn" id="cntTrap">0</span></button>
+            <button class="filter-tab" data-filter="KRITIK">Kritik Marj <span class="count" id="cntCrit">0</span></button>
+            <button class="filter-tab" data-filter="SAGLIKLI">Sağlıklı <span class="count count-ok" id="cntOk">0</span></button>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="text" id="searchInput" placeholder="Barkod veya ürün ara..." />
+            </div>
+            <button class="btn btn-secondary" id="btnAddProduct" type="button">+ Ürün Ekle</button>
+            <button class="btn btn-subtle" id="btnResetSample" type="button" title="Örnek verileri yeniden yükle">Örnek Veri</button>
+          </div>
+        </div>
+
+        <!-- ANA MUHASEBE TABLOSU -->
+        <div class="ledger-sheet" id="dropZone">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Barkod / Ürün</th>
+                <th class="num">Satış Fiyatı</th>
+                <th class="num">Alış + Paket</th>
+                <th class="num">Kargo + İade</th>
+                <th class="num">Komisyon + KDV</th>
+                <th class="num">Net Kâr / Adet</th>
+                <th class="num">Dönem Etkisi</th>
+                <th class="num">Reçete Fiyatı</th>
+                <th>Durum &amp; Aksiyon</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioBody">
+              <!-- JS ile doldurulur -->
+            </tbody>
+          </table>
+          <div class="empty-state hidden" id="emptyState">
+            <p class="empty-title">Gösterilecek ürün bulunamadı</p>
+            <p class="empty-desc">Arama filtresini temizleyin veya yukarıdan Excel (.xlsx / .csv) maliyet tablonuzu sürükleyip bırakın.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           GORUNUM 2: TEKIL URUN & BAREM KIRILIM SIMULATORU
+           =============================================================== -->
+      <section class="view-panel" id="view-simulator">
+        <div class="sim-layout">
+          <div class="panel-card sim-form-card">
+            <div class="panel-head">
+              <h2>Ürün Maliyet &amp; Barem Parametreleri</h2>
+              <p>Ürünü satışa açmadan önce kuruşu kuruşuna kargo baremi kırılımlarını simüle edin.</p>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="simSalePrice">Planlanan Satış Fiyatı (₺)</label>
+                <input type="number" step="0.10" id="simSalePrice" value="214.90" class="mono" />
+              </div>
+              <div class="field">
+                <label for="simBuyCost">Alış / Üretim Maliyeti (₺)</label>
+                <input type="number" step="0.10" id="simBuyCost" value="94.00" class="mono" />
+              </div>
+              <div class="field">
+                <label for="simPackCost">Paketleme &amp; Etiket (₺)</label>
+                <input type="number" step="0.10" id="simPackCost" value="6.50" class="mono" />
+              </div>
+              <div class="field">
+                <label for="simDesi">Kargo Desisi</label>
+                <input type="number" step="0.5" id="simDesi" value="3.0" class="mono" />
+              </div>
+              <div class="field">
+                <label for="simCommission">Kategori Komisyonu (%)</label>
+                <input type="number" step="0.5" id="simCommission" value="18.0" class="mono" />
+              </div>
+              <div class="field">
+                <label for="simVat">Ürün KDV Oranı (%)</label>
+                <select id="simVat" class="mono">
+                  <option value="1">1%</option>
+                  <option value="10">10%</option>
+                  <option value="20" selected>20%</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="simReturn">Tahmini İade Oranı (%)</label>
+                <input type="number" step="0.5" id="simReturn" value="6.5" class="mono" />
+              </div>
+              <div class="field">
+                <label for="simAd">Reklam / Sponsorluk Payı (%)</label>
+                <input type="number" step="0.5" id="simAd" value="2.5" class="mono" />
+              </div>
+              <div class="field">
+                <label for="simTargetMargin">Hedeflenen Net Marj (%)</label>
+                <input type="number" step="1" id="simTargetMargin" value="20.0" class="mono" />
+              </div>
+              <div class="field field-end">
+                <button class="btn btn-primary full-w" id="btnAddSimToPortfolio" type="button">Portföy Listesine Kaydet</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-results-col">
+            <div class="panel-card">
+              <div class="sim-hero-row">
+                <div>
+                  <span class="eyebrow">SİPARİŞ BAŞI GERÇEK NET KÂR</span>
+                  <div class="sim-big-profit mono" id="simNetProfit">0,00 ₺</div>
+                  <div class="sim-sub-metrics">
+                    <span>Net Marj: <strong class="mono" id="simMarginPct">%0,0</strong></span>
+                    <span class="sep">·</span>
+                    <span>Sermaye Getirisi (ROI): <strong class="mono" id="simRoiPct">%0,0</strong></span>
+                    <span class="sep">·</span>
+                    <span id="simTierBadge" class="tier-pill">1. Barem</span>
+                  </div>
+                </div>
+                <div class="sim-targets-box">
+                  <div class="target-line">
+                    <span>Başabaş (Sıfır Zarar) Fiyatı</span>
+                    <strong class="mono" id="simBreakeven">0,00 ₺</strong>
+                  </div>
+                  <div class="target-line">
+                    <span>Hedef Marj İçin İdeal Fiyat</span>
+                    <strong class="mono text-copper" id="simRecommended">0,00 ₺</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="trap-callout hidden" id="simTrapAlert">
+                <!-- Barem tuzagi varsa gosterilir -->
+              </div>
+
+              <!-- MALIYET DAGILIM CUBUGU -->
+              <div class="cost-bar-wrap">
+                <div class="cost-bar" id="simCostBar"></div>
+                <div class="cost-legend" id="simCostLegend"></div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head-inline">
+                <div>
+                  <h3>Fiyat — Net Kâr Kırılım Eğrisi (Barem Geçiş Haritası)</h3>
+                  <p>Fiyat artarken kargo baremi atladığı noktalarda net kârın nasıl kırıldığını inceleyin. Çubuğa tıklayarak fiyatı seçebilirsiniz.</p>
+                </div>
+              </div>
+              <div class="curve-chart" id="simCurveChart"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           GORUNUM 3: TELEGRAM UYARI MERKEZI
+           =============================================================== -->
+      <section class="view-panel" id="view-telegram">
+        <div class="two-col-layout">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Telegram Bildirim &amp; Rapor Kanalı</h2>
+              <p>Zarardaki ürünleri ve barem tuzağı fırsatlarını tek tıkla telefonunuza veya ekip grubunuza gönderin.</p>
+            </div>
+
+            <div class="field">
+              <label for="tgBotToken">Telegram Bot Token</label>
+              <input type="password" id="tgBotToken" placeholder="123456789:AAH..." class="mono" />
+            </div>
+
+            <div class="field">
+              <label for="tgChatId">Alıcı Chat ID (Kişisel veya Grup ID)</label>
+              <input type="text" id="tgChatId" placeholder="Örn: 948120341 veya -10018293..." class="mono" />
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-secondary" id="btnSaveTelegram" type="button">Ayarları Kaydet</button>
+              <button class="btn btn-subtle" id="btnTestTelegram" type="button">Bağlantıyı Test Et</button>
+              <button class="btn btn-primary" id="btnSendTelegramReport" type="button">Zarar Reçetesini Gönder</button>
+            </div>
+
+            <div class="guide-box">
+              <h4>2 Dakikada Kurulum Rehberi</h4>
+              <ol>
+                <li>Telegram arama çubuğuna <code>@BotFather</code> yazın ve <code>/newbot</code> komutuyla mağazanıza ait bir bot oluşturup verilen <strong>Token</strong> kodunu yukarıya yapıştırın.</li>
+                <li>Oluşturduğunuz bota bir kez <em>Merhaba</em> yazın, ardından Telegram'da <code>@userinfobot</code> hesabına mesaj atarak öğrendiğiniz <strong>Id</strong> numarasını Chat ID kutusuna girin.</li>
+                <li><strong>Bağlantıyı Test Et</strong> düğmesine basarak doğrulama mesajını alın.</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>İletilecek Rapor Önizlemesi</h2>
+              <p>Mevcut portföy verilerinize göre telefonunuza düşecek özet reçete:</p>
+            </div>
+            <pre class="tg-preview mono" id="tgMessagePreview"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           GORUNUM 4: TARIFE AYARLARI & OMUR BOYU LISANS
+           =============================================================== -->
+      <section class="view-panel" id="view-settings">
+        <div class="two-col-layout">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Pazaryeri Barem &amp; Kargo Tarifesi</h2>
+              <p>Kargo anlaşmanıza veya pazaryeri güncellemelerine göre barem sınırlarını dilediğiniz an özelleştirin.</p>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="cfgStoreName">Mağaza / Şirket Adı</label>
+                <input type="text" id="cfgStoreName" placeholder="Örn: Kuzey Ev Gereçleri" />
+              </div>
+              <div class="field">
+                <label for="cfgDefaultMargin">Varsayılan Hedef Net Marj (%)</label>
+                <input type="number" step="1" id="cfgDefaultMargin" class="mono" value="20" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="cfgPresetSelect">Hazır Pazaryeri Şablonu</label>
+              <select id="cfgPresetSelect">
+                <option value="trendyol_2026">Trendyol Pazaryeri (2026 Standart Barem)</option>
+                <option value="hepsiburada_2026">Hepsiburada (2026 Kargo Baremi)</option>
+                <option value="custom">Özel Anlaşmalı Kargo Tarifesi</option>
+              </select>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="cfgTier1Limit">1. Barem Üst Sınırı (₺)</label>
+                <input type="number" step="0.01" id="cfgTier1Limit" class="mono" />
+              </div>
+              <div class="field">
+                <label for="cfgTier1Ship">1. Barem Kargo Ücreti (₺)</label>
+                <input type="number" step="0.10" id="cfgTier1Ship" class="mono" />
+              </div>
+              <div class="field">
+                <label for="cfgTier2Limit">2. Barem Üst Sınırı (₺)</label>
+                <input type="number" step="0.01" id="cfgTier2Limit" class="mono" />
+              </div>
+              <div class="field">
+                <label for="cfgTier2Ship">2. Barem Kargo Ücreti (₺)</label>
+                <input type="number" step="0.10" id="cfgTier2Ship" class="mono" />
+              </div>
+              <div class="field">
+                <label for="cfgBaseDesi">Barem Üstü 0-2 Desi Baz Kargo (₺)</label>
+                <input type="number" step="0.10" id="cfgBaseDesi" class="mono" />
+              </div>
+              <div class="field">
+                <label for="cfgExtraDesi">+1 Ek Desi Başına Fark (₺)</label>
+                <input type="number" step="0.10" id="cfgExtraDesi" class="mono" />
+              </div>
+              <div class="field">
+                <label for="cfgServiceFee">Sipariş Başı Platform Hizmet Bedeli (₺)</label>
+                <input type="number" step="0.01" id="cfgServiceFee" class="mono" />
+              </div>
+              <div class="field">
+                <label for="cfgServiceVat">Hizmet &amp; Kargo KDV Oranı (%)</label>
+                <input type="number" step="1" id="cfgServiceVat" class="mono" />
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btnSaveTariff" type="button">Tarifeyi Kaydet ve Tüm Portföyü Yeniden Hesapla</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Ömür Boyu Lisans &amp; Servis Durumu</h2>
+              <p>Bu yazılım yerel bilgisayarınızda çevrimdışı çalışır; verileriniz hiçbir dış sunucuya aktarılmaz.</p>
+            </div>
+
+            <div class="hwid-box">
+              <div>
+                <span class="eyebrow">BU BİLGİSAYARIN CİHAZ KODU (HWID)</span>
+                <div class="hwid-code mono" id="settingsHwid">----</div>
+              </div>
+              <button class="btn btn-subtle" id="btnCopyHwid" type="button">Kodu Kopyala</button>
+            </div>
+
+            <div class="license-status-panel" id="licenseDetailBox">
+              <!-- JS ile doldurulur -->
+            </div>
+
+            <div class="field">
+              <label for="licenseKeyInput">Ed25519 İmzalı Lisans Anahtarı (BRM-...)</label>
+              <textarea id="licenseKeyInput" rows="3" placeholder="BRM-XXXXXX-XXXXXX-..." class="mono uppercase-input"></textarea>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btnActivateLicense" type="button">Lisansı Doğrula ve Etkinleştir</button>
+              <button class="btn btn-subtle" id="btnClearLicense" type="button">Anahtarı Kaldır</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SAG MALIYET RONTGENI VE DUZENLEME CEKMECESI (DRAWER) -->
+  <div class="drawer-backdrop hidden" id="inspectorBackdrop"></div>
+  <aside class="inspector-drawer hidden" id="inspectorDrawer" aria-label="Ürün Maliyet Röntgeni">
+    <div class="drawer-header">
+      <div>
+        <span class="eyebrow" id="drawerSku">SKU</span>
+        <h3 id="drawerTitle">Ürün Detayı</h3>
+      </div>
+      <button class="icon-close" id="btnCloseDrawer" type="button" aria-label="Kapat">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-quick-verdict" id="drawerVerdictBox"></div>
+
+      <!-- KULLANICI DOSTU HIZLI FIYAT DUZELTME KUTUSU -->
+      <div class="drawer-section">
+        <div class="section-title-row">
+          <span>Canlı Fiyat Testi &amp; Kuruş Dökümü</span>
+          <span class="mono" id="drawerTierLabel"></span>
+        </div>
+        <div class="cost-breakdown-list" id="drawerBreakdown"></div>
+      </div>
+
+      <div class="drawer-section">
+        <div class="section-title-row">
+          <span>Ürün Verilerini Düzenle</span>
+        </div>
+        <input type="hidden" id="editId" />
+        <div class="form-grid-2 compact-grid">
+          <div class="field">
+            <label for="editSku">Barkod / SKU</label>
+            <input type="text" id="editSku" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editCategory">Kategori</label>
+            <input type="text" id="editCategory" />
+          </div>
+          <div class="field span-2">
+            <label for="editName">Ürün Adı</label>
+            <input type="text" id="editName" />
+          </div>
+          <div class="field">
+            <label for="editSalePrice">Satış Fiyatı (₺)</label>
+            <input type="number" step="0.10" id="editSalePrice" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editBuyCost">Alış Maliyeti (₺)</label>
+            <input type="number" step="0.10" id="editBuyCost" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editPackCost">Paketleme (₺)</label>
+            <input type="number" step="0.10" id="editPackCost" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editDesi">Desi</label>
+            <input type="number" step="0.5" id="editDesi" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editCommission">Komisyon (%)</label>
+            <input type="number" step="0.5" id="editCommission" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editVat">Ürün KDV (%)</label>
+            <input type="number" step="1" id="editVat" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editReturn">İade Oranı (%)</label>
+            <input type="number" step="0.5" id="editReturn" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editAd">Reklam (%)</label>
+            <input type="number" step="0.5" id="editAd" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editOrders">Dönem Sipariş Adedi</label>
+            <input type="number" step="1" id="editOrders" class="mono" />
+          </div>
+          <div class="field">
+            <label for="editTargetMargin">Hedef Marj (%)</label>
+            <input type="number" step="1" id="editTargetMargin" class="mono" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button class="btn btn-danger-ghost" id="btnDeleteProduct" type="button">Ürünü Sil</button>
+      <div class="drawer-footer-right">
+        <button class="btn btn-subtle" id="btnCancelDrawer" type="button">Vazgeç</button>
+        <button class="btn btn-primary" id="btnSaveProduct" type="button">Değişiklikleri Kaydet</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- BILDIRIM CUBUGU (TOAST) -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
